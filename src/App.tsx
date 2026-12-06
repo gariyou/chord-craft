@@ -48,6 +48,7 @@ import {
   SHARP_NAMES,
   SlashStyle,
   TUNING_PRESETS,
+  formatMidiNote,
   formatPitchClass,
   formatRootName,
   preferFlatForRoot,
@@ -58,7 +59,13 @@ import {
   ResolvedProgressionStep,
 } from './theory/progressions';
 import { generateVoicings } from './theory/voicingGenerator';
-import { ChordBookExportData, FretLabelMode, GhostMode, SavedChordEntry } from './types';
+import {
+  ChordBookExportData,
+  FretLabelMode,
+  FretTouchMode,
+  GhostMode,
+  SavedChordEntry,
+} from './types';
 import { exportChordBookToPng } from './utils/diagramCanvas';
 import { exportProgressionToMidiFile } from './utils/midiExport';
 
@@ -106,6 +113,15 @@ export const App: React.FC = () => {
   const [scaleId, setScaleId] = useState<string>('major');
   const [fretCount, setFretCount] = useState<number>(15);
   const [invertStrings, setInvertStrings] = useState<boolean>(false);
+
+  // 指板のタップ操作モード (デフォルト: 'strum' = 指板タップでコード演奏！)
+  const [fretTouchMode, setFretTouchMode] = useState<FretTouchMode>('strum');
+  const [lastPluckedCell, setLastPluckedCell] = useState<{
+    stringIndex: number;
+    fret: number;
+  } | null>(null);
+  const [lastEarNoteLabel, setLastEarNoteLabel] = useState<string>('');
+  const earFlashTimerRef = useRef<number | null>(null);
 
   // オーディオ・MIDI設定
   const [tone, setTone] = useState<GuitarTone>('acoustic');
@@ -412,6 +428,24 @@ export const App: React.FC = () => {
       });
     },
     [activeNotes, tone]
+  );
+
+  const handlePluckSingleNote = useCallback(
+    (stringIndex: number, fret: number, midi: number) => {
+      guitarSynth.playNote(midi, tone, 2.0);
+      triggerPluckVisual([stringIndex]);
+      setLastPluckedCell({ stringIndex, fret });
+      const noteText = formatMidiNote(midi, accidentalMode, false);
+      const fretText = fret === 0 ? '開放' : `${fret}F`;
+      setLastEarNoteLabel(`${6 - stringIndex}弦 ${fretText} • ${noteText}`);
+      if (earFlashTimerRef.current !== null) {
+        window.clearTimeout(earFlashTimerRef.current);
+      }
+      earFlashTimerRef.current = window.setTimeout(() => {
+        setLastPluckedCell(null);
+      }, 650);
+    },
+    [tone, triggerPluckVisual, accidentalMode]
   );
 
   const handleApplyVoicing = useCallback(
@@ -1456,6 +1490,53 @@ export const App: React.FC = () => {
               </div>
             </div>
 
+            {/* 指板タップ動作モード切替（コード演奏 / 耳コピ単音弾き / 押弦編集） */}
+            <div className="fret-mode-bar">
+              <div className="fret-mode-pills">
+                <button
+                  type="button"
+                  className={`fret-mode-btn mode-strum ${
+                    fretTouchMode === 'strum' ? 'is-active' : ''
+                  }`}
+                  onClick={() => setFretTouchMode('strum')}
+                  title="指板のどこをタップしても現在のコードをジャラーンと演奏します"
+                >
+                  <Volume2 size={13} /> コード演奏
+                </button>
+                <button
+                  type="button"
+                  className={`fret-mode-btn mode-pluck ${
+                    fretTouchMode === 'pluck' ? 'is-active' : ''
+                  }`}
+                  onClick={() => setFretTouchMode('pluck')}
+                  title="押弦を変えずに、タップしたフレットの音を単音で鳴らして耳コピできます"
+                >
+                  <Music2 size={13} /> 単音弾き (耳コピ)
+                </button>
+                <button
+                  type="button"
+                  className={`fret-mode-btn mode-edit ${
+                    fretTouchMode === 'edit' ? 'is-active' : ''
+                  }`}
+                  onClick={() => setFretTouchMode('edit')}
+                  title="指板をタップして押弦を自由に編集・逆引きコード判定します"
+                >
+                  <Guitar size={13} /> 押弦編集
+                </button>
+              </div>
+              <div className="fret-mode-status">
+                {fretTouchMode === 'pluck' && lastEarNoteLabel ? (
+                  <span className="ear-note-pill">♪ {lastEarNoteLabel}</span>
+                ) : fretTouchMode === 'strum' ? (
+                  <span className="mode-hint-text">指板タップでコードを鳴らせます</span>
+                ) : fretTouchMode === 'pluck' ? (
+                  <span className="mode-hint-text">好きなフレットをタップして音探し</span>
+                ) : (
+                  <span className="mode-hint-text">タップで押弦を追加・解除</span>
+                )}
+              </div>
+            </div>
+
             {/* メイン指板 */}
             <Fretboard
               frets={frets}
@@ -1472,6 +1553,10 @@ export const App: React.FC = () => {
               scaleId={scaleId}
               invertStrings={invertStrings}
               pluckedStrings={pluckedStrings}
+              touchMode={fretTouchMode}
+              lastPluckedCell={lastPluckedCell}
+              onStrumChord={() => playCurrentChord('strum-down')}
+              onPluckSingleNote={handlePluckSingleNote}
               onToggleFret={handleToggleFret}
               onToggleOpenMute={handleToggleOpenMute}
               onCycleFinger={handleCycleFinger}

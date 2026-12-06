@@ -13,7 +13,7 @@ import {
   mod12,
   preferFlatForRoot,
 } from '../theory/musicData';
-import { FretLabelMode, GhostMode } from '../types';
+import { FretLabelMode, FretTouchMode, GhostMode } from '../types';
 
 interface FretboardProps {
   frets: (number | null)[];
@@ -30,6 +30,10 @@ interface FretboardProps {
   scaleId: string;
   invertStrings: boolean; // false: 1弦が上 (TAB/指板図くん準拠), true: 6弦が上
   pluckedStrings: Set<number>;
+  touchMode: FretTouchMode;
+  lastPluckedCell: { stringIndex: number; fret: number } | null;
+  onStrumChord: () => void;
+  onPluckSingleNote: (stringIndex: number, fret: number, midi: number) => void;
   onToggleFret: (stringIndex: number, fret: number) => void;
   onToggleOpenMute: (stringIndex: number) => void;
   onCycleFinger: (stringIndex: number) => void;
@@ -53,6 +57,10 @@ export const Fretboard: React.FC<FretboardProps> = ({
   scaleId,
   invertStrings,
   pluckedStrings,
+  touchMode,
+  lastPluckedCell,
+  onStrumChord,
+  onPluckSingleNote,
   onToggleFret,
   onToggleOpenMute,
   onCycleFinger,
@@ -86,7 +94,7 @@ export const Fretboard: React.FC<FretboardProps> = ({
   };
 
   return (
-    <div className="fretboard-wrapper">
+    <div className={`fretboard-wrapper touch-mode-${touchMode}`}>
       <div className="fretboard-scroll">
         <div
           className="fretboard-grid"
@@ -137,14 +145,38 @@ export const Fretboard: React.FC<FretboardProps> = ({
 
             return (
               <React.Fragment key={`str-${stringIdx}`}>
-                {/* ナット左側（弦名 & 開放/ミュート切替） */}
+                {/* ナット左側（編集: 開放/ミュート切替 ／ 単音: 開放弦を弾く ／ コード演奏: その弦の音を単音確認） */}
                 <button
                   type="button"
                   className={`fb-nut-cell ${isOpen ? 'is-open' : ''} ${
                     isMuted ? 'is-muted' : ''
-                  } ${openRole ? `role-${openRole.roleColor}` : ''}`}
-                  onClick={() => onToggleOpenMute(stringIdx)}
-                  title={`${stringNumberLabel}弦 (${openNoteName}): クリックで開放(O) / ミュート(×) 切替`}
+                  } ${openRole ? `role-${openRole.roleColor}` : ''} ${
+                    lastPluckedCell?.stringIndex === stringIdx && lastPluckedCell.fret === 0
+                      ? 'is-ear-flash'
+                      : ''
+                  }`}
+                  onClick={() => {
+                    if (touchMode === 'edit') {
+                      onToggleOpenMute(stringIdx);
+                    } else if (touchMode === 'pluck') {
+                      onPluckSingleNote(stringIdx, 0, openMidi);
+                    } else {
+                      // strum モードでナット側をタップ -> その弦が鳴る音なら単音試聴、ミュートならコード全体
+                      const strActive = activeNotes.find((n) => n.stringIndex === stringIdx);
+                      if (strActive) {
+                        onPluckSingleNote(stringIdx, strActive.fret, strActive.midi);
+                      } else {
+                        onStrumChord();
+                      }
+                    }
+                  }}
+                  title={
+                    touchMode === 'edit'
+                      ? `${stringNumberLabel}弦 (${openNoteName}): クリックで開放(O) / ミュート(×) 切替`
+                      : touchMode === 'pluck'
+                      ? `${stringNumberLabel}弦 開放 (${openNoteName}) を単音で鳴らす`
+                      : `${stringNumberLabel}弦の音を単音確認`
+                  }
                 >
                   <span className="fb-str-num">{stringNumberLabel}</span>
                   {isMuted ? (
@@ -218,22 +250,42 @@ export const Fretboard: React.FC<FretboardProps> = ({
                       ? getNoteDisplayText(cellPc, role.degreeLabel, fingers[stringIdx])
                       : null;
 
+                  const isEarFlash =
+                    lastPluckedCell?.stringIndex === stringIdx &&
+                    lastPluckedCell.fret === fretNum;
+
                   return (
                     <div
                       key={`cell-${stringIdx}-${fretNum}`}
-                      className={`fb-fret-cell ${fretNum === 1 ? 'is-first-fret' : ''}`}
+                      className={`fb-fret-cell ${fretNum === 1 ? 'is-first-fret' : ''} ${
+                        isEarFlash ? 'is-ear-flash' : ''
+                      }`}
                       onClick={() => {
-                        if (isPressed && labelMode === 'finger') {
+                        if (touchMode === 'strum') {
+                          onStrumChord();
+                        } else if (touchMode === 'pluck') {
+                          onPluckSingleNote(stringIdx, fretNum, cellMidi);
+                        } else if (isPressed && labelMode === 'finger') {
                           onCycleFinger(stringIdx);
                         } else {
                           onToggleFret(stringIdx, fretNum);
                         }
                       }}
-                      title={`${stringNumberLabel}弦 ${fretNum}F (${formatPitchClass(
-                        cellPc,
-                        accidentalMode,
-                        preferFlat
-                      )})`}
+                      title={
+                        touchMode === 'strum'
+                          ? `タップで現在のコードを演奏 (${stringNumberLabel}弦 ${fretNum}F)`
+                          : touchMode === 'pluck'
+                          ? `${stringNumberLabel}弦 ${fretNum}F (${formatPitchClass(
+                              cellPc,
+                              accidentalMode,
+                              preferFlat
+                            )}) を単音で鳴らす`
+                          : `${stringNumberLabel}弦 ${fretNum}F (${formatPitchClass(
+                              cellPc,
+                              accidentalMode,
+                              preferFlat
+                            )})`
+                      }
                     >
                       {/* インレイ */}
                       {showSingleInlay && <div className="fb-inlay-dot single" />}
@@ -251,6 +303,13 @@ export const Fretboard: React.FC<FretboardProps> = ({
                       {!isPressed && ghostLabel && (
                         <div className={`fb-ghost-dot role-ghost-${ghostRoleColor}`}>
                           {ghostLabel}
+                        </div>
+                      )}
+
+                      {/* 耳コピ単音弾き時の発光バッジ */}
+                      {isEarFlash && !isPressed && (
+                        <div className="fb-ear-ping">
+                          {formatPitchClass(cellPc, accidentalMode, preferFlat)}
                         </div>
                       )}
 
@@ -301,7 +360,11 @@ export const Fretboard: React.FC<FretboardProps> = ({
           <i className="legend-swatch role-bg-tension" /> テンション (9 / 11 / 13 / 6 / 4)
         </span>
         <span className="fb-legend-tip">
-          ※ 指板クリックで押弦・解除 ／ ナット左クリックで開放(O)⇔ミュート(×)
+          {touchMode === 'strum'
+            ? '※ 指板タップでコードをジャラーンと演奏 ／ 左端タップで各弦を単音確認'
+            : touchMode === 'pluck'
+            ? '※ 指板の好きなフレットをタップして単音で耳コピ演奏（押弦は変わりません）'
+            : '※ 指板クリックで押弦・解除 ／ ナット左クリックで開放(O)⇔ミュート(×)'}
         </span>
       </div>
     </div>

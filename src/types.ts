@@ -2,6 +2,7 @@ import { AccidentalMode, SlashStyle } from './theory/musicData';
 
 export type FretLabelMode = 'degree' | 'note' | 'both' | 'finger';
 export type GhostMode = 'off' | 'chord' | 'scale';
+export type FretTouchMode = 'strum' | 'pluck' | 'edit';
 
 export interface SavedChordEntry {
   id: string;
