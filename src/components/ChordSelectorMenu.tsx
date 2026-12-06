@@ -6,6 +6,7 @@ import {
   ChordCategory,
   ChordFormula,
   FORMULA_MAP,
+  POPULAR_FORMULAS,
 } from '../theory/chordFormulas';
 import {
   AccidentalMode,
@@ -30,35 +31,6 @@ interface ChordSelectorMenuProps {
 }
 
 const ALL_PCS: PitchClass[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-
-const POPULAR_FORMULA_IDS = new Set([
-  'maj',
-  'min',
-  '7',
-  'maj7',
-  'm7',
-  'sus4',
-  '7sus4',
-  'add9',
-  'm_add9',
-  '6',
-  'm6',
-  '6_9',
-  '9',
-  'maj9',
-  'm9',
-  'm7b5',
-  'dim7',
-  'aug',
-  'mMaj7',
-  'm11',
-  '13',
-  '7_sharp9',
-  '7b9',
-  '9sus4',
-  'maj7_sharp11',
-  '7_sharp9_b13',
-]);
 
 type MenuCategory = 'popular' | 'all' | ChordCategory;
 
@@ -108,18 +80,17 @@ export const ChordSelectorMenu: React.FC<ChordSelectorMenuProps> = ({
 
   const filteredFormulas = useMemo(() => {
     const q = searchText.trim().toLowerCase();
-    return CHORD_FORMULAS.filter((f) => {
-      if (q) {
-        return (
+    if (q) {
+      return CHORD_FORMULAS.filter(
+        (f) =>
           f.symbol.toLowerCase().includes(q) ||
           f.displayName.toLowerCase().includes(q) ||
           (f.aliases?.some((a) => a.toLowerCase().includes(q)) ?? false)
-        );
-      }
-      if (category === 'popular') return POPULAR_FORMULA_IDS.has(f.id);
-      if (category === 'all') return true;
-      return f.category === category;
-    });
+      );
+    }
+    if (category === 'popular') return POPULAR_FORMULAS;
+    if (category === 'all') return CHORD_FORMULAS;
+    return CHORD_FORMULAS.filter((f) => f.category === category);
   }, [category, searchText]);
 
   const selectedLabel = useMemo(() => {

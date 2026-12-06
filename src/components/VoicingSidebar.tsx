@@ -1,6 +1,12 @@
 import React, { useMemo } from 'react';
 import { ChevronLeft, ChevronRight, LayoutGrid, Volume2 } from 'lucide-react';
-import { CHORD_FORMULAS, ChordFormula, FORMULA_MAP } from '../theory/chordFormulas';
+import {
+  CHORD_FORMULAS,
+  ChordFormula,
+  FORMULA_MAP,
+  OTHER_FORMULAS,
+  POPULAR_FORMULAS,
+} from '../theory/chordFormulas';
 import {
   AccidentalMode,
   PitchClass,
@@ -105,11 +111,20 @@ export const VoicingSidebar: React.FC<VoicingSidebarProps> = ({
             value={formulaId}
             onChange={(e) => onSelectChord(rootPc, e.target.value, slashBassPc)}
           >
-            {CHORD_FORMULAS.map((f) => (
-              <option key={`vs-f-${f.id}`} value={f.id}>
-                {f.symbol || 'Maj'} — {f.displayName}
-              </option>
-            ))}
+            <optgroup label="★ 定番コード">
+              {POPULAR_FORMULAS.map((f) => (
+                <option key={`vs-p-${f.id}`} value={f.id}>
+                  {f.symbol || 'Maj'} — {f.displayName}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="その他のコード">
+              {OTHER_FORMULAS.map((f) => (
+                <option key={`vs-o-${f.id}`} value={f.id}>
+                  {f.symbol || 'Maj'} — {f.displayName}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </label>
 

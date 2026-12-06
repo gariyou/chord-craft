@@ -1191,3 +1191,39 @@ export const CHORD_FORMULAS: ChordFormula[] = [
 export const FORMULA_MAP = new Map<string, ChordFormula>(
   CHORD_FORMULAS.map((f) => [f.id, f])
 );
+
+/**
+ * メニュー「定番」タブ＆スマホ版クイック選択の先頭に並べる厳選16コード (4×4)
+ */
+export const POPULAR_FORMULA_IDS: readonly string[] = [
+  // 1行目: 基本＆セブンス
+  'maj',
+  'min',
+  '7',
+  'maj7',
+  // 2行目: マイナー7・ハーフディミニッシュ(-7b5)・ディミニッシュ
+  'm7',
+  'm7b5',
+  'dim',
+  'dim7',
+  // 3行目: サス・アド・オーギュメント
+  'sus4',
+  '7sus4',
+  'add9',
+  'aug',
+  // 4行目: シックス・マイナーメジャー・ナインス
+  '6',
+  'm6',
+  'mMaj7',
+  '9',
+];
+
+export const POPULAR_FORMULAS: ChordFormula[] = POPULAR_FORMULA_IDS.map((id) =>
+  FORMULA_MAP.get(id)
+).filter((f): f is ChordFormula => Boolean(f));
+
+const POPULAR_ID_SET = new Set<string>(POPULAR_FORMULA_IDS);
+
+export const OTHER_FORMULAS: ChordFormula[] = CHORD_FORMULAS.filter(
+  (f) => !POPULAR_ID_SET.has(f.id)
+);

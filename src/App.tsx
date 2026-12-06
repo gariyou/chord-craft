@@ -40,7 +40,12 @@ import {
   formatChordName,
   getActiveNotes,
 } from './theory/chordEngine';
-import { CHORD_FORMULAS, FORMULA_MAP } from './theory/chordFormulas';
+import {
+  CHORD_FORMULAS,
+  FORMULA_MAP,
+  OTHER_FORMULAS,
+  POPULAR_FORMULAS,
+} from './theory/chordFormulas';
 import {
   AccidentalMode,
   PitchClass,
@@ -1191,11 +1196,20 @@ export const App: React.FC = () => {
                     )
                   }
                 >
-                  {CHORD_FORMULAS.map((f) => (
-                    <option key={`fb-f-${f.id}`} value={f.id}>
-                      {f.symbol || 'Maj'} — {f.displayName}
-                    </option>
-                  ))}
+                  <optgroup label="★ 定番コード">
+                    {POPULAR_FORMULAS.map((f) => (
+                      <option key={`fb-p-${f.id}`} value={f.id}>
+                        {f.symbol || 'Maj'} — {f.displayName}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="その他のコード">
+                    {OTHER_FORMULAS.map((f) => (
+                      <option key={`fb-o-${f.id}`} value={f.id}>
+                        {f.symbol || 'Maj'} — {f.displayName}
+                      </option>
+                    ))}
+                  </optgroup>
                 </select>
               </label>
 

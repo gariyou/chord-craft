@@ -1,4 +1,4 @@
-const APP_CACHE = 'chordcraft-app-v7';
+const APP_CACHE = 'chordcraft-app-v8';
 const AUDIO_CACHE = 'chordcraft-audio-v1';
 
 const APP_ASSETS = [
