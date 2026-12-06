@@ -114,8 +114,8 @@ export const App: React.FC = () => {
   const [fretCount, setFretCount] = useState<number>(15);
   const [invertStrings, setInvertStrings] = useState<boolean>(false);
 
-  // 指板のタップ操作モード (デフォルト: 'strum' = 指板タップでコード演奏！)
-  const [fretTouchMode, setFretTouchMode] = useState<FretTouchMode>('strum');
+  // 指板のタップ操作モード (デフォルト: 'edit' = 押弦編集)
+  const [fretTouchMode, setFretTouchMode] = useState<FretTouchMode>('edit');
   const [lastPluckedCell, setLastPluckedCell] = useState<{
     stringIndex: number;
     fret: number;
