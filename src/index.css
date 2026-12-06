@@ -3460,6 +3460,10 @@ input {
     border-radius: 9px;
   }
 
+  .analyzer-mobile-picker {
+    margin-bottom: 10px;
+  }
+
   .vs-picker-field {
     display: flex;
     flex-direction: column;

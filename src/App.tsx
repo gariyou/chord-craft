@@ -48,6 +48,9 @@ import {
   SHARP_NAMES,
   SlashStyle,
   TUNING_PRESETS,
+  formatPitchClass,
+  formatRootName,
+  preferFlatForRoot,
 } from './theory/musicData';
 import {
   ChordProgressionPreset,
@@ -1113,6 +1116,100 @@ export const App: React.FC = () => {
         {/* 中央カラム：指板解析 ＋ 下部（定番コード進行 / マイコードブック） */}
         <div className="studio-center-col">
           <section className="analyzer-card no-print">
+            {/* スマホ版：指板ページのまま直接コードを変更できる3連クイック選択バー */}
+            <div className="vs-mobile-chord-picker analyzer-mobile-picker">
+              <label className="vs-picker-field">
+                <span>Root</span>
+                <select
+                  value={activeVoicingContext.rootPc}
+                  onChange={(e) => {
+                    const nextRoot = Number(e.target.value) as PitchClass;
+                    handleSelectChordFromMenu(
+                      nextRoot,
+                      activeVoicingContext.formulaId,
+                      activeVoicingContext.slashBassPc === nextRoot
+                        ? null
+                        : activeVoicingContext.slashBassPc
+                    );
+                  }}
+                >
+                  {([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as PitchClass[]).map((pc) => {
+                    const f =
+                      FORMULA_MAP.get(activeVoicingContext.formulaId) ?? CHORD_FORMULAS[0];
+                    return (
+                      <option key={`fb-r-${pc}`} value={pc}>
+                        {formatRootName(pc, accidentalMode, f.isMinorLike)}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+
+              <label className="vs-picker-field vs-picker-type">
+                <span>Type</span>
+                <select
+                  value={activeVoicingContext.formulaId}
+                  onChange={(e) =>
+                    handleSelectChordFromMenu(
+                      activeVoicingContext.rootPc,
+                      e.target.value,
+                      activeVoicingContext.slashBassPc
+                    )
+                  }
+                >
+                  {CHORD_FORMULAS.map((f) => (
+                    <option key={`fb-f-${f.id}`} value={f.id}>
+                      {f.symbol || 'Maj'} — {f.displayName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="vs-picker-field">
+                <span>/Bass</span>
+                <select
+                  value={
+                    activeVoicingContext.slashBassPc === null ||
+                    activeVoicingContext.slashBassPc === activeVoicingContext.rootPc
+                      ? 'none'
+                      : String(activeVoicingContext.slashBassPc)
+                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'none') {
+                      handleSelectChordFromMenu(
+                        activeVoicingContext.rootPc,
+                        activeVoicingContext.formulaId,
+                        null
+                      );
+                    } else {
+                      const bass = Number(val) as PitchClass;
+                      handleSelectChordFromMenu(
+                        activeVoicingContext.rootPc,
+                        activeVoicingContext.formulaId,
+                        bass === activeVoicingContext.rootPc ? null : bass
+                      );
+                    }
+                  }}
+                >
+                  <option value="none">通常</option>
+                  {([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as PitchClass[]).map((pc) => {
+                    const f =
+                      FORMULA_MAP.get(activeVoicingContext.formulaId) ?? CHORD_FORMULAS[0];
+                    const useFlat = preferFlatForRoot(
+                      activeVoicingContext.rootPc,
+                      f.isMinorLike
+                    );
+                    return (
+                      <option key={`fb-b-${pc}`} value={pc}>
+                        /{formatPitchClass(pc, accidentalMode, useFlat)}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+            </div>
+
             <div className="analyzer-top-row">
               <div className="chord-hero-left">
                 <div className="chord-hero-title-line">
