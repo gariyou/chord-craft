@@ -10,6 +10,7 @@ import {
   Eraser,
   Guitar,
   LayoutGrid,
+  Lightbulb,
   Music2,
   Plus,
   Settings2,
@@ -31,6 +32,7 @@ import { ChordBookPanel } from './components/ChordBookPanel';
 import { ChordSelectorMenu } from './components/ChordSelectorMenu';
 import { Fretboard } from './components/Fretboard';
 import { PianoMiniView } from './components/PianoMiniView';
+import { ProgressionAdvisorPage } from './components/ProgressionAdvisorPage';
 import { ProgressionPanel } from './components/ProgressionPanel';
 import { VoicingSidebar } from './components/VoicingSidebar';
 import {
@@ -60,6 +62,7 @@ import { exportProgressionToMidiFile } from './utils/midiExport';
 const STORAGE_KEY = 'chordcraft_book_v2';
 const FINGER_CYCLE: (string | null)[] = [null, '1', '2', '3', '4', 'T'];
 
+type AppPageId = 'studio' | 'advisor';
 type MobileTabId = 'fretboard' | 'selector' | 'voicings' | 'progressions' | 'book';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -134,6 +137,24 @@ export const App: React.FC = () => {
 
   // 選択されたコード解釈ID
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
+
+  // ページ切替 ('studio' = 指板＆コードブック / 'advisor' = コード進行推測ラボ)
+  const [appPage, setAppPage] = useState<AppPageId>(() =>
+    typeof window !== 'undefined' && window.location.hash === '#advisor'
+      ? 'advisor'
+      : 'studio'
+  );
+
+  const switchPage = useCallback((next: AppPageId) => {
+    guitarSynth.stopAll();
+    setAppPage(next);
+    if (typeof window !== 'undefined') {
+      const nextHash = next === 'advisor' ? '#advisor' : '';
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, '', nextHash || window.location.pathname + window.location.search);
+      }
+    }
+  }, []);
 
   // 下部ワークスペースタブ ('progressions' | 'book')
   const [activeTab, setActiveTab] = useState<'progressions' | 'book'>('progressions');
@@ -852,7 +873,7 @@ export const App: React.FC = () => {
   );
 
   return (
-    <div className={`app-shell mobile-tab-${mobileTab}`}>
+    <div className={`app-shell mobile-tab-${mobileTab} page-${appPage}`}>
       {/* トップバー */}
       <header className="top-bar no-print">
         <div className="top-bar-head-row">
@@ -867,6 +888,24 @@ export const App: React.FC = () => {
               </p>
             </div>
           </div>
+
+          {/* ページ切替ナビ（指板スタジオ / コード進行推測ラボ） */}
+          <nav className="page-switch-nav" aria-label="ページ切替">
+            <button
+              type="button"
+              className={`page-switch-btn ${appPage === 'studio' ? 'is-active' : ''}`}
+              onClick={() => switchPage('studio')}
+            >
+              <Guitar size={14} /> <span>指板スタジオ</span>
+            </button>
+            <button
+              type="button"
+              className={`page-switch-btn advisor ${appPage === 'advisor' ? 'is-active' : ''}`}
+              onClick={() => switchPage('advisor')}
+            >
+              <Lightbulb size={14} /> <span>進行推測ラボ</span>
+            </button>
+          </nav>
 
           {/* スマホ用クイックヘッダーボタン */}
           <div className="mobile-header-quick">
@@ -1006,7 +1045,7 @@ export const App: React.FC = () => {
       </header>
 
       {/* モバイル用：指板以外のタブを見ているときに常駐する現在コード＆試聴ミニバー */}
-      {mobileTab !== 'fretboard' && (
+      {appPage === 'studio' && mobileTab !== 'fretboard' && (
         <div className="mobile-now-bar no-print">
           <button
             type="button"
@@ -1039,7 +1078,28 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      <main className="studio-3col-layout">
+      {appPage === 'advisor' ? (
+        <ProgressionAdvisorPage
+          tuningStrings={currentTuning.strings}
+          capo={capo}
+          accidentalMode={accidentalMode}
+          slashStyle={slashStyle}
+          tone={tone}
+          beatPattern={beatPattern}
+          bpm={bpm}
+          withDrums={withDrums}
+          onChangeBeatPattern={setBeatPattern}
+          onChangeBpm={setBpm}
+          onToggleDrums={() => setWithDrums((v) => !v)}
+          onInspectChordOnFretboard={(r, fid, bass) => {
+            handleSelectChordFromMenu(r, fid, bass);
+            setMobileTab('fretboard');
+            switchPage('studio');
+          }}
+          onNotify={showToast}
+        />
+      ) : (
+        <main className="studio-3col-layout">
         {/* 左サイドバー：コード選択メニュー */}
         <ChordSelectorMenu
           rootPc={menuRootPc}
@@ -1461,9 +1521,11 @@ export const App: React.FC = () => {
           accidentalMode={accidentalMode}
           slashStyle={slashStyle}
           showDegreeOnDiagrams={labelMode !== 'note'}
+          onSelectChord={handleSelectChordFromMenu}
           onSelectVoicingIndex={handleSelectVoicingIndex}
         />
       </main>
+      )}
 
       <AudioMidiModal
         isOpen={isAudioModalOpen}
@@ -1472,8 +1534,9 @@ export const App: React.FC = () => {
         onClose={() => setIsAudioModalOpen(false)}
       />
 
-      {/* スマホ用ボトムナビゲーションバー */}
-      <nav className="mobile-bottom-nav no-print" aria-label="モバイルナビゲーション">
+      {/* スマホ用ボトムナビゲーションバー（スタジオページのみ表示） */}
+      {appPage === 'studio' && (
+        <nav className="mobile-bottom-nav no-print" aria-label="モバイルナビゲーション">
         <button
           type="button"
           className={`mbn-item ${mobileTab === 'fretboard' ? 'is-active' : ''}`}
@@ -1521,6 +1584,7 @@ export const App: React.FC = () => {
           )}
         </button>
       </nav>
+      )}
 
       {toastMsg && <div className="toast-banner no-print">{toastMsg}</div>}
     </div>

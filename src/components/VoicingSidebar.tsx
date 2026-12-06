@@ -24,8 +24,15 @@ interface VoicingSidebarProps {
   accidentalMode: AccidentalMode;
   slashStyle: SlashStyle;
   showDegreeOnDiagrams: boolean;
+  onSelectChord: (
+    nextRoot: PitchClass,
+    nextFormulaId: string,
+    nextSlashBass: PitchClass | null
+  ) => void;
   onSelectVoicingIndex: (index: number) => void;
 }
+
+const ALL_PCS: PitchClass[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
 export const VoicingSidebar: React.FC<VoicingSidebarProps> = ({
   rootPc,
@@ -39,21 +46,23 @@ export const VoicingSidebar: React.FC<VoicingSidebarProps> = ({
   accidentalMode,
   slashStyle,
   showDegreeOnDiagrams,
+  onSelectChord,
   onSelectVoicingIndex,
 }) => {
   const selectedFormula: ChordFormula =
     FORMULA_MAP.get(formulaId) ?? CHORD_FORMULAS[0];
 
+  const useFlatForBass = preferFlatForRoot(rootPc, selectedFormula.isMinorLike);
+
   const targetChordLabel = useMemo(() => {
     const rName = formatRootName(rootPc, accidentalMode, selectedFormula.isMinorLike);
     const base = `${rName}${selectedFormula.symbol}`;
     if (slashBassPc !== null && slashBassPc !== rootPc) {
-      const useFlat = preferFlatForRoot(rootPc, selectedFormula.isMinorLike);
-      const bName = formatPitchClass(slashBassPc, accidentalMode, useFlat);
+      const bName = formatPitchClass(slashBassPc, accidentalMode, useFlatForBass);
       return slashStyle === 'on' ? `${base} on ${bName}` : `${base}/${bName}`;
     }
     return base;
-  }, [rootPc, selectedFormula, slashBassPc, accidentalMode, slashStyle]);
+  }, [rootPc, selectedFormula, slashBassPc, accidentalMode, slashStyle, useFlatForBass]);
 
   return (
     <aside className="voicing-sidebar no-print" aria-label="ボイシング図一覧メニュー">
@@ -65,6 +74,67 @@ export const VoicingSidebar: React.FC<VoicingSidebarProps> = ({
         <span className="menu-selected-pill" title={selectedFormula.displayName}>
           {targetChordLabel}
         </span>
+      </div>
+
+      {/* スマホ版：ボイシングページのまま直接コードを変更できるクイック選択バー */}
+      <div className="vs-mobile-chord-picker">
+        <label className="vs-picker-field">
+          <span>Root</span>
+          <select
+            value={rootPc}
+            onChange={(e) => {
+              const nextRoot = Number(e.target.value) as PitchClass;
+              onSelectChord(
+                nextRoot,
+                formulaId,
+                slashBassPc === nextRoot ? null : slashBassPc
+              );
+            }}
+          >
+            {ALL_PCS.map((pc) => (
+              <option key={`vs-r-${pc}`} value={pc}>
+                {formatRootName(pc, accidentalMode, selectedFormula.isMinorLike)}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="vs-picker-field vs-picker-type">
+          <span>Type</span>
+          <select
+            value={formulaId}
+            onChange={(e) => onSelectChord(rootPc, e.target.value, slashBassPc)}
+          >
+            {CHORD_FORMULAS.map((f) => (
+              <option key={`vs-f-${f.id}`} value={f.id}>
+                {f.symbol || 'Maj'} — {f.displayName}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="vs-picker-field">
+          <span>/Bass</span>
+          <select
+            value={slashBassPc === null || slashBassPc === rootPc ? 'none' : String(slashBassPc)}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === 'none') {
+                onSelectChord(rootPc, formulaId, null);
+              } else {
+                const bass = Number(val) as PitchClass;
+                onSelectChord(rootPc, formulaId, bass === rootPc ? null : bass);
+              }
+            }}
+          >
+            <option value="none">通常</option>
+            {ALL_PCS.map((pc) => (
+              <option key={`vs-b-${pc}`} value={pc}>
+                /{formatPitchClass(pc, accidentalMode, useFlatForBass)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       <div className="vs-toolbar">
