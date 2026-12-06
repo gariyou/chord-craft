@@ -3229,6 +3229,37 @@ input {
   /* モバイルでの指板・カードサイズ最適化 */
   .analyzer-card {
     padding: 12px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* スマホ時は「表示・ガイド」を一番上、「Root/Type/Bass」を指板のすぐ上に配置 */
+  .analyzer-card > .fretboard-toolbar {
+    order: 1;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .analyzer-card > .analyzer-top-row {
+    order: 2;
+  }
+
+  .analyzer-card > .candidates-bar {
+    order: 3;
+  }
+
+  .analyzer-card > .analyzer-mobile-picker {
+    order: 4;
+    margin: 2px 0 8px;
+  }
+
+  .analyzer-card > .fretboard-wrapper {
+    order: 5;
+  }
+
+  .analyzer-card > .theory-strip {
+    order: 6;
   }
 
   .chord-hero-name {
