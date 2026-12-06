@@ -156,7 +156,7 @@ export const ProgressionAdvisorPage: React.FC<ProgressionAdvisorPageProps> = ({
   const [currentSection, setCurrentSection] = useState<SongSection>('prechorus');
   const [targetSection, setTargetSection] = useState<TargetSection>('chorus');
   const [mood, setMood] = useState<AdvisorMood>('all');
-  const [inputText, setInputText] = useState<string>('C - G/B - Am7');
+  const [inputText, setInputText] = useState<string>('');
 
   // 曲全体セクション構成リスト
   const [songSections, setSongSections] = useState<SavedSectionSlot[]>([]);
