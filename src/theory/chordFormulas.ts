@@ -1193,32 +1193,53 @@ export const FORMULA_MAP = new Map<string, ChordFormula>(
 );
 
 /**
- * メニュー「定番」タブ＆スマホ版クイック選択の先頭に並べる厳選16コード (4×4)
+ * マスター指定の基本コード19種（Dimはdim7を基本に先頭配置）
  */
 export const POPULAR_FORMULA_IDS: readonly string[] = [
-  // 1行目: 基本＆セブンス
   'maj',
   'min',
   '7',
   'maj7',
-  // 2行目: マイナー7・ハーフディミニッシュ(-7b5)・ディミニッシュ
   'm7',
-  'm7b5',
-  'dim',
+  'mMaj7',
   'dim7',
-  // 3行目: サス・アド・オーギュメント
-  'sus4',
-  '7sus4',
-  'add9',
+  'dim',
+  'm7b5',
   'aug',
-  // 4行目: シックス・マイナーメジャー・ナインス
+  'sus2',
+  'sus4',
   '6',
   'm6',
-  'mMaj7',
+  'add9',
+  'm_add9',
   '9',
+  'maj9',
+  'm9',
+];
+
+/**
+ * スマホの Type セレクトで「基本コード」の下に並べる厳選テンション（多すぎないように絞る）
+ */
+export const MOBILE_EXTRA_FORMULA_IDS: readonly string[] = [
+  '7sus4',
+  '9sus4',
+  '6_9',
+  'm11',
+  '13',
+  'maj13',
+  'maj7_sharp11',
+  '7_sharp9',
+  '7b9',
+  'aug7',
+  '7b9b13',
+  '7_sharp9_b13',
 ];
 
 export const POPULAR_FORMULAS: ChordFormula[] = POPULAR_FORMULA_IDS.map((id) =>
+  FORMULA_MAP.get(id)
+).filter((f): f is ChordFormula => Boolean(f));
+
+export const MOBILE_EXTRA_FORMULAS: ChordFormula[] = MOBILE_EXTRA_FORMULA_IDS.map((id) =>
   FORMULA_MAP.get(id)
 ).filter((f): f is ChordFormula => Boolean(f));
 

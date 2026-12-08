@@ -4,7 +4,7 @@ import {
   CHORD_FORMULAS,
   ChordFormula,
   FORMULA_MAP,
-  OTHER_FORMULAS,
+  MOBILE_EXTRA_FORMULAS,
   POPULAR_FORMULAS,
 } from '../theory/chordFormulas';
 import {
@@ -111,20 +111,32 @@ export const VoicingSidebar: React.FC<VoicingSidebarProps> = ({
             value={formulaId}
             onChange={(e) => onSelectChord(rootPc, e.target.value, slashBassPc)}
           >
-            <optgroup label="★ 定番コード">
+            <optgroup label="基本コード">
               {POPULAR_FORMULAS.map((f) => (
                 <option key={`vs-p-${f.id}`} value={f.id}>
-                  {f.symbol || 'Maj'} — {f.displayName}
+                  {f.id === 'maj'
+                    ? 'Maj (メジャー)'
+                    : f.id === 'min'
+                    ? 'm (マイナー)'
+                    : f.id === 'dim7'
+                    ? 'dim7 (基本)'
+                    : f.symbol}
                 </option>
               ))}
             </optgroup>
-            <optgroup label="その他のコード">
-              {OTHER_FORMULAS.map((f) => (
-                <option key={`vs-o-${f.id}`} value={f.id}>
-                  {f.symbol || 'Maj'} — {f.displayName}
+            <optgroup label="主要テンション">
+              {MOBILE_EXTRA_FORMULAS.map((f) => (
+                <option key={`vs-e-${f.id}`} value={f.id}>
+                  {f.symbol}
                 </option>
               ))}
             </optgroup>
+            {!POPULAR_FORMULAS.some((f) => f.id === formulaId) &&
+              !MOBILE_EXTRA_FORMULAS.some((f) => f.id === formulaId) && (
+                <optgroup label="選択中">
+                  <option value={formulaId}>{selectedFormula.symbol || 'Maj'}</option>
+                </optgroup>
+              )}
           </select>
         </label>
 

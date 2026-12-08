@@ -43,7 +43,7 @@ import {
 import {
   CHORD_FORMULAS,
   FORMULA_MAP,
-  OTHER_FORMULAS,
+  MOBILE_EXTRA_FORMULAS,
   POPULAR_FORMULAS,
 } from './theory/chordFormulas';
 import {
@@ -1196,20 +1196,39 @@ export const App: React.FC = () => {
                     )
                   }
                 >
-                  <optgroup label="★ 定番コード">
+                  <optgroup label="基本コード">
                     {POPULAR_FORMULAS.map((f) => (
                       <option key={`fb-p-${f.id}`} value={f.id}>
-                        {f.symbol || 'Maj'} — {f.displayName}
+                        {f.id === 'maj'
+                          ? 'Maj (メジャー)'
+                          : f.id === 'min'
+                          ? 'm (マイナー)'
+                          : f.id === 'dim7'
+                          ? 'dim7 (基本)'
+                          : f.symbol}
                       </option>
                     ))}
                   </optgroup>
-                  <optgroup label="その他のコード">
-                    {OTHER_FORMULAS.map((f) => (
-                      <option key={`fb-o-${f.id}`} value={f.id}>
-                        {f.symbol || 'Maj'} — {f.displayName}
+                  <optgroup label="主要テンション">
+                    {MOBILE_EXTRA_FORMULAS.map((f) => (
+                      <option key={`fb-e-${f.id}`} value={f.id}>
+                        {f.symbol}
                       </option>
                     ))}
                   </optgroup>
+                  {!POPULAR_FORMULAS.some((f) => f.id === activeVoicingContext.formulaId) &&
+                    !MOBILE_EXTRA_FORMULAS.some(
+                      (f) => f.id === activeVoicingContext.formulaId
+                    ) && (
+                      <optgroup label="選択中">
+                        <option value={activeVoicingContext.formulaId}>
+                          {(
+                            FORMULA_MAP.get(activeVoicingContext.formulaId) ??
+                            CHORD_FORMULAS[0]
+                          ).symbol || 'Maj'}
+                        </option>
+                      </optgroup>
+                    )}
                 </select>
               </label>
 
